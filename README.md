@@ -95,7 +95,7 @@ _Note: depending on your OS settings, you may receive a security warning upon in
 # install dependencies
 npm i
 
-# serve with hot reload at localhost:9080
+# serve with hot reload at localhost:5173
 npm run dev
 
 # build Pomotroid for production

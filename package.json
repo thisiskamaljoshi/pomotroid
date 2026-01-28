@@ -1,6 +1,9 @@
 {
   "name": "pomotroid",
   "version": "0.13.0",
+  "engines": {
+    "node": ">=22"
+  },
   "author": {
     "email": "flyweight@pm.me",
     "name": "Christopher Murphy",
@@ -9,22 +12,15 @@
   "description": "A simple and visually-pleasing Pomodoro timer",
   "homepage": "https://github.com/Splode/pomotroid",
   "license": "MIT",
-  "main": "./dist/electron/main.js",
+  "main": "electron/main.js",
   "repository": "github:splode/pomotroid",
   "scripts": {
-    "build": "node .electron-vue/build.js && electron-builder",
-    "build:win32": "node .electron-vue/build.js && electron-builder --ia32",
-    "build:dir": "node .electron-vue/build.js && electron-builder --dir",
-    "build:clean": "cross-env BUILD_TARGET=clean node .electron-vue/build.js",
-    "build:web": "cross-env BUILD_TARGET=web node .electron-vue/build.js",
-    "dev": "node .electron-vue/dev-runner.js",
-    "dist": "node .electron-vue/build.js && electron-builder -w -l -o",
-    "lint": "eslint --ext .js,.vue -f ./node_modules/eslint-friendly-formatter src",
-    "lint:fix": "eslint --ext .js,.vue -f ./node_modules/eslint-friendly-formatter --fix src",
-    "pack": "npm run pack:main && npm run pack:renderer",
-    "pack:main": "cross-env NODE_ENV=production webpack --progress --colors --config .electron-vue/webpack.main.config.js",
-    "pack:renderer": "cross-env NODE_ENV=production webpack --progress --colors --config .electron-vue/webpack.renderer.config.js",
-    "postinstall": "npm run lint:fix"
+    "dev": "concurrently \"npm:dev:renderer\" \"npm:dev:electron\"",
+    "dev:renderer": "vite",
+    "dev:electron": "wait-on tcp:5173 && cross-env NODE_ENV=development electron electron/main.js",
+    "build": "vite build && electron-builder",
+    "lint": "eslint src --ext .js,.vue",
+    "lint:fix": "eslint src --ext .js,.vue --fix"
   },
   "build": {
     "productName": "Pomotroid",
@@ -33,7 +29,9 @@
       "output": "build"
     },
     "files": [
-      "dist/electron/**/*"
+      "src/main/**/*",
+      "dist/renderer/**/*",
+      "package.json"
     ],
     "dmg": {
       "contents": [
@@ -84,9 +82,11 @@
     }
   },
   "dependencies": {
+    "@electron/remote": "^2.1.3",
     "animejs": "^3.2.1",
+    "electron-store": "^8.2.0",
     "node-notifier": "^8.0.1",
-    "vue": "^2.6.12",
+    "vue": "^2.7.16",
     "vue-electron": "^1.0.6",
     "vuex": "^3.6.2",
     "winston": "^3.3.3",
@@ -116,17 +116,19 @@
     "@babel/preset-env": "^7.14.2",
     "@babel/register": "^7.13.16",
     "@babel/runtime": "^7.14.0",
+    "@vitejs/plugin-vue2": "^2.3.4",
     "babel-eslint": "^10.1.0",
     "babel-loader": "^8.2.2",
     "babili-webpack-plugin": "^0.1.2",
     "cfonts": "^2.9.2",
     "chalk": "^4.1.1",
+    "concurrently": "^9.2.1",
     "copy-webpack-plugin": "^5.1.1",
     "cross-env": "^7.0.3",
     "css-loader": "^3.6.0",
     "del": "^5.1.0",
     "devtron": "^1.4.0",
-    "electron": "^11.0.1",
+    "electron": "^28.3.3",
     "electron-builder": "^22.10.5",
     "electron-debug": "^3.2.0",
     "electron-devtools-installer": "^3.2.0",
@@ -141,20 +143,24 @@
     "eslint-plugin-standard": "^4.0.1",
     "eslint-plugin-vue": "^6.2.2",
     "file-loader": "^6.2.0",
-    "html-webpack-plugin": "^3.2.0",
+    "html-webpack-plugin": "^5.6.6",
     "mini-css-extract-plugin": "^0.11.0",
     "multispinner": "^0.2.1",
     "node-loader": "^0.6.0",
-    "node-sass": "^4.14.1",
+    "sass": "^1.97.3",
     "sass-loader": "^8.0.2",
     "style-loader": "^1.2.1",
     "url-loader": "^4.1.1",
+    "vite": "^7.3.1",
     "vue-html-loader": "^1.2.4",
-    "vue-loader": "^15.9.7",
+    "vue-loader": "^15.10.0",
     "vue-style-loader": "^4.1.3",
-    "vue-template-compiler": "^2.6.12",
-    "webpack": "^4.44.2",
-    "webpack-dev-server": "^3.11.2",
-    "webpack-hot-middleware": "^2.25.0"
+    "vue-template-compiler": "^2.7.16",
+    "wait-on": "^9.0.3",
+    "webpack": "^5.104.1",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-middleware": "^4.3.0",
+    "webpack-dev-server": "^3.11.3",
+    "webpack-hot-middleware": "^2.25.4"
   }
 }

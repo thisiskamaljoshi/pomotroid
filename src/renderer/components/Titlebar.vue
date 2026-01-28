@@ -16,12 +16,12 @@
     <h1 class="Title">Pomotroid</h1>
 
     <div class="Icon-group" style="position: absolute; top: 0; right: 0;">
+      <!-- minimize -->
       <div
         class="Icon-wrapper Icon-wrapper--titlebar Icon-wrapper--double--left"
         style="padding-left: 18px"
         @click="winMinimize"
       >
-        <!-- minimize -->
         <svg
           version="1.2"
           baseProfile="tiny"
@@ -49,6 +49,8 @@
           />
         </svg>
       </div>
+
+      <!-- close -->
       <div
         class="Icon-wrapper Icon-wrapper--titlebar Icon-wrapper--double--right"
         style="padding-right: 18px"
@@ -97,18 +99,14 @@
 </template>
 
 <script>
-import { ipcRenderer } from 'electron'
-
 export default {
   computed: {
     drawerOpen() {
       return this.$store.getters.drawerOpen
     },
-
     minToTray() {
       return this.$store.getters.minToTray
     },
-
     minToTrayOnClose() {
       return this.$store.getters.minToTrayOnClose
     }
@@ -120,19 +118,22 @@ export default {
     },
 
     winClose() {
-      this.minToTrayOnClose
-        ? this.winMinimize()
-        : ipcRenderer.send('window-close')
+      if (this.minToTrayOnClose) {
+        this.winMinimize()
+      } else {
+        window.electronAPI.send('window-close')
+      }
     },
 
     winMinimize() {
-      ipcRenderer.send('window-minimize', this.minToTray)
+      window.electronAPI.send('window-minimize', this.minToTray)
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
+
 .Icon--close,
 .Icon--minimize {
   & line {
@@ -157,12 +158,13 @@ export default {
   flex-direction: column;
   justify-content: space-around;
   height: 80%;
+
   &.is-collapsed {
-    & .Menu-line:first-child {
+    .Menu-line:first-child {
       transform: rotate(-45deg);
       width: 12px;
     }
-    & .Menu-line:last-child {
+    .Menu-line:last-child {
       transform: rotate(45deg);
       width: 12px;
     }

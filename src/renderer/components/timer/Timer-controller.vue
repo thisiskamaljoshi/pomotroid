@@ -1,66 +1,55 @@
 <template></template>
 
 <script>
-import { EventBus } from '@/utils/EventBus'
-import { logger } from '@/utils/logger'
-import { ipcRenderer } from 'electron'
 export default {
   computed: {
-    // store getters
     autoStartWorkTimer() {
       return this.$store.getters.autoStartWorkTimer
     },
-
     autoStartBreakTimer() {
       return this.$store.getters.autoStartBreakTimer
     },
-
     currentRound() {
       return this.$store.getters.currentRound
     },
-
     round() {
       return this.$store.getters.round
     },
-
     workRounds() {
       return this.$store.getters.workRounds
     }
   },
 
   methods: {
-    checkRound() {
+    onTimerCompleted() {
+      let nextRound = this.currentRound
+      let onBreak = false
+
       if (this.currentRound === 'work' && this.round >= this.workRounds) {
-        this.$store.dispatch('setCurrentRound', 'long-break')
+        nextRound = 'long-break'
         this.$store.dispatch('incrementTotalWorkRounds')
-        EventBus.$emit('ready-long-break')
-        logger.info('focus round completed')
-        ipcRenderer.send('onBreak', true)
+        onBreak = true
+
       } else if (this.currentRound === 'work') {
-        this.$store.dispatch('setCurrentRound', 'short-break')
+        nextRound = 'short-break'
         this.$store.dispatch('incrementTotalWorkRounds')
-        EventBus.$emit('ready-short-break')
-        logger.info('focus round completed')
-        ipcRenderer.send('onBreak', true)
+        onBreak = true
+
       } else if (this.currentRound === 'short-break') {
-        this.$store.dispatch('setCurrentRound', 'work')
+        nextRound = 'work'
         this.$store.dispatch('incrementRound')
-        EventBus.$emit('ready-work')
-        logger.info('short break completed')
-        ipcRenderer.send('onBreak', false)
+
       } else if (this.currentRound === 'long-break') {
-        this.$store.dispatch('setCurrentRound', 'work')
+        nextRound = 'work'
         this.$store.dispatch('resetRound')
-        EventBus.$emit('ready-work')
-        logger.info('long break completed')
-        ipcRenderer.send('onBreak', false)
       }
-      this.dispatchTimer()
-    },
-    dispatchTimer() {
-      EventBus.$emit('timer-init', {
+
+      this.$store.dispatch('setCurrentRound', nextRound)
+      window.electronAPI.send('onBreak', onBreak)
+
+      this.$emit('timer-init', {
         auto:
-          this.currentRound === 'work'
+          nextRound === 'work'
             ? this.autoStartWorkTimer
             : this.autoStartBreakTimer
       })
@@ -68,9 +57,11 @@ export default {
   },
 
   mounted() {
-    EventBus.$on('timer-completed', () => {
-      this.checkRound()
-    })
+    window.electronAPI.on('timer-completed', this.onTimerCompleted)
+  },
+
+  beforeDestroy() {
+    window.electronAPI.off('timer-completed', this.onTimerCompleted)
   }
 }
 </script>

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="Drawer">
     <transition name="fade" mode="out-in">
       <component :is="currentDrawer" />
@@ -8,11 +8,11 @@
 </template>
 
 <script>
-import appDrawerMenu from '@/components/drawer/Drawer-menu'
-import appDrawerAbout from '@/components/drawer/Drawer-about'
-import appDrawerSettings from '@/components/drawer/Drawer-settings'
-import appDrawerTheme from '@/components/drawer/Drawer-theme'
-import appDrawerTimer from '@/components/drawer/Drawer-timer'
+import appDrawerMenu from "@/components/drawer/Drawer-menu.vue"
+import appDrawerAbout from "@/components/drawer/Drawer-about.vue"
+import appDrawerSettings from "@/components/drawer/Drawer-settings.vue"
+import appDrawerTheme from "@/components/drawer/Drawer-theme.vue"
+import appDrawerTimer from "@/components/drawer/Drawer-timer.vue"
 
 export default {
   name: 'Drawer',

@@ -1,14 +1,26 @@
+/* =========================
+   FONTS
+   ========================= */
+
 @font-face {
   font-family: 'Lato';
-  src: url(~@/assets/fonts/Lato-Regular.ttf);
+  src: url('../fonts/Lato-Regular.ttf') format('truetype');
   font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
   font-family: 'RobotoMono';
-  src: url(~@/assets/fonts/RobotoMono-Light.ttf);
+  src: url('../fonts/RobotoMono-Light.ttf') format('truetype');
   font-weight: 200;
+  font-style: normal;
+  font-display: swap;
 }
+
+/* =========================
+   SASS VARIABLES
+   ========================= */
 
 $colorBlue: #0bbddb;
 $colorGreen: #05ec8c;
@@ -22,6 +34,10 @@ $colorBlueWhite: #dbe1ef;
 
 $transitionDefault: all 0.3s ease;
 $transitionSnappy: all 0.3s cubic-bezier(0.07, 0.95, 0, 1);
+
+/* =========================
+   CSS VARIABLES (THEME)
+   ========================= */
 
 :root {
   --color-long-round: #{$colorBlue};

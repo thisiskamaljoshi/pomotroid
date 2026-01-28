@@ -1,12 +1,13 @@
-import electron from 'electron'
-import os from 'os'
-import path from 'path'
-import winston from 'winston'
+const os = require('os')
+const path = require('path')
+const winston = require('winston')
 require('winston-daily-rotate-file')
 
-const app = electron.app || electron.remote.app
+const { app } = require('@electron/remote')
+
 app.setAppLogsPath(path.join(app.getPath('userData'), 'logs'))
 const userDataPath = app.getPath('logs')
+
 const jsonWithTimestamp = winston.format.combine(
   winston.format.timestamp(),
   winston.format.json()
@@ -18,26 +19,22 @@ const logger = winston.createLogger({
   transports: [
     new winston.transports.File({
       filename: path.join(userDataPath, 'pomotroid-error.log'),
-      level: 'error',
-      maxsize: 1000
+      level: 'error'
     }),
     new winston.transports.DailyRotateFile({
       filename: path.join(userDataPath, 'pomotroid-%DATE%.log'),
-      maxFiles: '14d',
-      maxSize: '20m'
+      maxFiles: '14d'
     })
   ]
 })
 
-//
-// If we're not in production then log to the `console` with the format:
-// `${info.level}: ${info.message} JSON.stringify({ ...rest }) `
-//
 if (process.env.NODE_ENV !== 'production') {
-  logger.add(new winston.transports.Console({
-    format: winston.format.simple(),
-    level: 'debug'
-  }))
+  logger.add(
+    new winston.transports.Console({
+      format: winston.format.simple(),
+      level: 'debug'
+    })
+  )
 }
 
-export { logger }
+module.exports = { logger }

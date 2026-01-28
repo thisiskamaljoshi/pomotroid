@@ -1,78 +1,46 @@
-import { localStore } from './index'
-
 const state = {
   currentDrawer: 'appDrawerTimer',
   drawerOpen: false,
-  autoStartWorkTimer:
-    localStore.get('autoStartWorkTimer') === undefined
-      ? true
-      : localStore.get('autoStartWorkTimer'),
-  autoStartBreakTimer:
-    localStore.get('autoStartBreakTimer') === undefined
-      ? true
-      : localStore.get('autoStartBreakTimer'),
-  alwaysOnTop: localStore.get('alwaysOnTop'),
-  breakAlwaysOnTop: localStore.get('breakAlwaysOnTop'),
-  minToTray: localStore.get('minToTray'),
-  minToTrayOnClose: localStore.get('minToTrayOnClose'),
-  notifications: localStore.get('notifications'),
-  os: process.platform,
-  theme: localStore.get('theme') || 'Pomotroid'
+
+  autoStartWorkTimer: true,
+  autoStartBreakTimer: true,
+
+  alwaysOnTop: false,
+  breakAlwaysOnTop: false,
+  minToTray: false,
+  minToTrayOnClose: false,
+
+  notifications: true,
+  theme: 'Pomotroid'
 }
 
 const getters = {
-  autoStartWorkTimer() {
-    return state.autoStartWorkTimer
-  },
+  autoStartWorkTimer: s => s.autoStartWorkTimer,
+  autoStartBreakTimer: s => s.autoStartBreakTimer,
 
-  autoStartBreakTimer() {
-    return state.autoStartBreakTimer
-  },
+  currentDrawer: s => s.currentDrawer,
+  drawerOpen: s => s.drawerOpen,
 
-  currentDrawer() {
-    return state.currentDrawer
-  },
+  alwaysOnTop: s => s.alwaysOnTop,
+  breakAlwaysOnTop: s => s.breakAlwaysOnTop,
+  minToTray: s => s.minToTray,
+  minToTrayOnClose: s => s.minToTrayOnClose,
 
-  drawerOpen() {
-    return state.drawerOpen
-  },
-
-  alwaysOnTop() {
-    return state.alwaysOnTop
-  },
-
-  breakAlwaysOnTop() {
-    return state.breakAlwaysOnTop
-  },
-
-  minToTray() {
-    return state.minToTray
-  },
-
-  minToTrayOnClose() {
-    return state.minToTrayOnClose
-  },
-
-  notifications() {
-    return state.notifications
-  },
-
-  os() {
-    return state.os
-  },
-
-  theme() {
-    return state.theme
-  }
+  notifications: s => s.notifications,
+  theme: s => s.theme
 }
 
 const mutations = {
-  SET_SETTING(state, payload) {
-    localStore.set(payload.key, payload.val)
+  SET_VIEW_STATE(state, { key, val }) {
+    state[key] = val
   },
 
-  SET_VIEW_STATE(state, payload) {
-    state[payload.key] = payload.val
+  HYDRATE_VIEW_STATE(state, settings = {}) {
+    Object.keys(state).forEach(key => {
+      if (settings[key] !== undefined) {
+        state[key] = settings[key]
+      }
+    })
   },
 
   TOGGLE_DRAWER(state) {
@@ -81,12 +49,18 @@ const mutations = {
 }
 
 const actions = {
-  setSetting({ commit }, payload) {
-    commit('SET_SETTING', payload)
+  async initView({ commit }) {
+    const settings = await window.electronAPI.invoke('settings:getAll')
+    commit('HYDRATE_VIEW_STATE', settings)
   },
 
   setViewState({ commit }, payload) {
     commit('SET_VIEW_STATE', payload)
+
+    window.electronAPI.send('settings:set', {
+      key: payload.key,
+      value: payload.val
+    })
   },
 
   toggleDrawer({ commit }) {

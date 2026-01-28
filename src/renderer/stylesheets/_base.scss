@@ -1,3 +1,9 @@
+@use './variables' as *;
+
+/* =========================
+   GLOBAL BASE STYLES
+   ========================= */
+
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);
@@ -60,6 +66,7 @@ p {
   letter-spacing: 0.05em;
   margin-top: 12px;
   transition: $transitionDefault;
+
   &:hover {
     color: var(--color-accent);
   }

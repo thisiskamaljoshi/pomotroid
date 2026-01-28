@@ -1,3 +1,7 @@
+/* =========================
+   SLIDER
+   ========================= */
+
 .Slider-wrapper {
   position: relative;
 }
@@ -10,14 +14,18 @@
   position: relative;
   width: 100%;
   -webkit-appearance: none;
+  appearance: none;
+
   &:focus {
     outline: 0;
   }
+
   &::-webkit-slider-runnable-track {
     background-color: var(--color-background);
     width: 100%;
     height: 3px;
   }
+
   &::-webkit-slider-thumb {
     background-color: var(--color-background-lightest);
     border: 2px solid var(--color-background-lightest);
@@ -26,14 +34,17 @@
     width: 18px;
     height: 18px;
     -webkit-appearance: none;
+    appearance: none;
     -webkit-app-region: no-drag;
   }
 }
 
+/* ===== COLOR VARIANTS ===== */
+
 .Slider--blue {
   &::-webkit-slider-thumb {
     background-color: var(--color-long-round);
-    border: 2px solid var(--color-long-round);
+    border-color: var(--color-long-round);
     -webkit-app-region: no-drag;
   }
 }
@@ -41,7 +52,7 @@
 .Slider--green {
   &::-webkit-slider-thumb {
     background-color: var(--color-short-round);
-    border: 2px solid var(--color-short-round);
+    border-color: var(--color-short-round);
     -webkit-app-region: no-drag;
   }
 }
@@ -49,10 +60,12 @@
 .Slider--red {
   &::-webkit-slider-thumb {
     background-color: var(--color-focus-round);
-    border: 2px solid var(--color-focus-round);
+    border-color: var(--color-focus-round);
     -webkit-app-region: no-drag;
   }
 }
+
+/* ===== PROGRESS BAR ===== */
 
 .Slider-bar {
   position: absolute;

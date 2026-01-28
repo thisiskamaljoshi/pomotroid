@@ -1,14 +1,23 @@
 import Vue from 'vue'
-
-import App from './App'
+import App from './App.vue'
 import store from './store'
 
-if (!process.env.IS_WEB) Vue.use(require('vue-electron'))
 Vue.config.productionTip = false
 
-/* eslint-disable no-new */
-new Vue({
-  components: { App },
-  store,
-  template: '<App/>'
-}).$mount('#app')
+async function bootstrap() {
+  // OS from preload
+  store.dispatch('initOS')
+
+  // View state
+  store.dispatch('initView')
+
+  // Timer + settings (electron-store hydration)
+  await store.dispatch('init')
+
+  new Vue({
+    store,
+    render: h => h(App)
+  }).$mount('#app')
+}
+
+bootstrap()

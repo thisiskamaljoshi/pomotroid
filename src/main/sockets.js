@@ -1,5 +1,7 @@
-import { ipcMain } from 'electron'
-import { logger } from './../renderer/utils/logger'
+'use strict'
+
+const { ipcMain } = require('electron')
+const { logger } = require('./utils/logger')
 const WebSocket = require('ws')
 
 let wss
@@ -25,11 +27,18 @@ ipcMain.on(ROUND_CHANGE, (_event, round) => {
 
 /**
  * Handle an incoming websocket message
- * @param {WebSocketClient} ws - The client instance
- * @param {string} data - The raw data sent to the websocket
+ * @param {WebSocket} ws - The client instance
+ * @param {string} data - Raw websocket data
  */
-export const handleMessage = (ws, data) => {
-  const parsedData = JSON.parse(data)
+function handleMessage(ws, data) {
+  let parsedData
+
+  try {
+    parsedData = JSON.parse(data)
+  } catch (err) {
+    logger.error('Invalid websocket JSON', err)
+    return
+  }
 
   switch (parsedData.event) {
     case GET_STATE:
@@ -39,61 +48,59 @@ export const handleMessage = (ws, data) => {
           state: timerState
         }
       })
-
       break
+
     default:
+      logger.warn(`Unknown WS event: ${parsedData.event}`)
   }
 }
 
 /**
  * Send a websocket message to every connected client
- * @param {Object} data - Data to send to every connected client
  */
-export const sendGlobalMessage = data => {
-  const parsedData = JSON.stringify(data)
+function sendGlobalMessage(data) {
+  if (!wss) return
+
+  const payload = JSON.stringify(data)
 
   wss.clients.forEach(client => {
     if (client.readyState === WebSocket.OPEN) {
-      client.send(parsedData)
+      client.send(payload)
     }
   })
 }
 
 /**
  * Send a websocket message to an individual client
- * @param {WebSocketClient} ws - The client instance
- * @param {Object} data - Data to send to the client
  */
-export const sendMessage = (ws, data) => {
-  const parsedData = JSON.stringify(data)
-
-  ws.send(parsedData)
+function sendMessage(ws, data) {
+  ws.send(JSON.stringify(data))
 }
 
 /**
- * Initialize a local websocket instance and establish handlers
- * @param {Number} port - The port to run the websocket on
+ * Initialize websocket server
  */
-export const init = port => {
-  wss = new WebSocket.Server({
-    port
-  })
-
-  wss.on('message', data => {
-    logger.info(`New Websocket Message ${data}`)
-  })
-
-  wss.on('error', err => {
-    logger.error(err)
-  })
+function init(port) {
+  wss = new WebSocket.Server({ port })
 
   wss.on('connection', ws => {
-    logger.info('New Websocket Connection')
+    logger.info('New WebSocket connection')
 
     ws.on('message', data => {
       handleMessage(ws, data)
     })
   })
 
+  wss.on('error', err => {
+    logger.error('WebSocket error', err)
+  })
+
   logger.info(`Initialized local websocket on ${port}`)
+}
+
+module.exports = {
+  init,
+  handleMessage,
+  sendGlobalMessage,
+  sendMessage
 }

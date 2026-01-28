@@ -121,38 +121,30 @@
 </template>
 
 <script>
-import { EventBus } from '@/utils/EventBus'
-
 export default {
   name: 'TimerFooter',
+
   data() {
     return {
-      currentMousePosition: {
-        x: null,
-        y: null
-      },
+      currentMousePosition: { x: null, y: null },
       localVolume: 0,
       volumeSliderHidden: true
     }
   },
+
   computed: {
-    // store getters
     currentRound() {
       return this.$store.getters.currentRound
     },
-
     round() {
       return this.$store.getters.round
     },
-
     workRounds() {
       return this.$store.getters.workRounds
     },
-
     totalWorkRounds() {
       return this.$store.getters.totalWorkRounds
     },
-
     volume() {
       return this.$store.getters.volume
     }
@@ -160,34 +152,14 @@ export default {
 
   methods: {
     callForReset() {
-      EventBus.$emit('call-timer-reset')
-    },
-
-    /**
-     * Hides the volume slider unless the last recorded mouse position
-     * falls within a range containing the volume slider.
-     */
-    volumeSliderTimeout() {
-      setInterval(() => {
-        if (
-          this.currentMousePosition.x >= 305 &&
-          this.currentMousePosition.x <= 355 &&
-          this.currentMousePosition.y >= 305 &&
-          this.currentMousePosition.y <= 455
-        ) {
-        } else {
-          this.volumeSliderHidden = true
-        }
-      }, 6000)
+      window.electronAPI.send('timer:reset')
     },
 
     skipRound() {
-      EventBus.$emit('timer-completed')
+      window.electronAPI.send('timer:completed')
     },
 
     toggleMute() {
-      // set volume to zero if not muted
-      // otherwise set to 100 (default)
       if (this.localVolume === '0') {
         this.localVolume = '100'
         this.$store.dispatch('setVolume', 100)
@@ -199,6 +171,14 @@ export default {
 
     setVolume(e) {
       this.$store.dispatch('setVolume', parseInt(e.target.value))
+    },
+
+    volumeSliderTimeout() {
+      setInterval(() => {
+        const { x, y } = this.currentMousePosition
+        if (x >= 305 && x <= 355 && y >= 305 && y <= 455) return
+        this.volumeSliderHidden = true
+      }, 6000)
     }
   },
 
@@ -206,7 +186,6 @@ export default {
     this.localVolume = this.volume
     this.volumeSliderTimeout()
 
-    // record last mouse position for volume slider timeout
     window.addEventListener('mousemove', e => {
       this.currentMousePosition.x = e.clientX
       this.currentMousePosition.y = e.clientY

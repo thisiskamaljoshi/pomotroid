@@ -1,74 +1,46 @@
-import { readdirSync, readFileSync } from 'fs'
-import { join } from 'path'
-import { initDirectory, userDir } from './LocalStore'
-
 /**
  * Themer provides custom application styling.
+ * Renderer-safe (no fs / path)
  */
 class Themer {
   constructor() {
-    const localDir = join(__static, 'themes')
-    const customDir = join(userDir(), 'themes')
-    initDirectory(customDir)
     this.themes = []
-    this._load([localDir, customDir])
   }
 
-  /**
-   * Apply a theme with the given name. The name should correspond to the
-   * filename _without_ its extension. For example, 'dracula'.
-   *
-   * @param string themeName - The name of the theme.
-   */
-  apply(themeName) {
-    const theme = this.getTheme(themeName)
-    for (const k in theme.colors) {
-      document.documentElement.style.setProperty(k, theme.colors[k])
+  async load() {
+    const files = await window.themeAPI.listThemes()
+
+    for (const file of files) {
+      const raw = await window.themeAPI.readTheme(file)
+      const theme = JSON.parse(raw)
+      this.themes.push(theme)
     }
   }
 
-  /**
-   * Get a theme by name.
-   *
-   * @param string themeName - The name of the theme.
-   */
-  getTheme(themeName) {
-    return this.themes.find(e => {
-      return e.name === themeName
-    })
+  apply(themeName) {
+    const theme = this.getTheme(themeName)
+    if (!theme) return
+
+    for (const key in theme.colors) {
+      document.documentElement.style.setProperty(
+        key,
+        theme.colors[key]
+      )
+    }
   }
 
-  /**
-   * Get the name of a given theme.
-   *
-   * @param {object} theme - The theme.
-   */
+  getTheme(themeName) {
+    return this.themes.find(t => t.name === themeName)
+  }
+
   getThemeName(theme) {
     return theme.name
   }
 
-  /**
-   * Get the value of a given theme's color property.
-   *
-   * @param {object} theme - The theme.
-   * @param string value - The theme key to query.
-   */
   getThemeValue(theme, value) {
     return theme.colors[value]
   }
-
-  /**
-   * Load themes from theme files.
-   */
-  _load(directories) {
-    directories.forEach(d => {
-      const files = readdirSync(d)
-      files.forEach(f => {
-        const theme = JSON.parse(readFileSync(join(d, f)))
-        this.themes.push(theme)
-      })
-    })
-  }
 }
 
-export default new Themer()
+const themer = new Themer()
+export default themer

@@ -1,25 +1,32 @@
-<template>
+﻿<template>
   <div id="app">
     <app-titlebar />
+
     <transition name="slide-left" mode="out-in">
       <app-drawer v-if="drawerOpen" />
     </transition>
+
     <app-timer />
-    <app-notification-win v-if="os === 'win32' && notifications" />
-    <app-notification v-else-if="os !== 'win32' && notifications" />
+
+    <app-notification-win
+      v-if="os === 'win32' && notifications"
+    />
+    <app-notification
+      v-else-if="os !== 'win32' && notifications"
+    />
   </div>
 </template>
 
 <script>
-import appDrawer from '@/components/drawer/Drawer'
-import appNotification from '@/components/notification/Notification'
-import appNotificationWin from '@/components/notification/Notification-win'
-import appTimer from '@/components/timer/Timer'
-import appTitlebar from '@/components/Titlebar'
-import themer from '@/utils/Themer'
+import appDrawer from "@/components/drawer/Drawer.vue"
+import appNotification from "@/components/notification/Notification.vue"
+import appNotificationWin from "@/components/notification/Notification-win.vue"
+import appTimer from "@/components/timer/Timer.vue"
+import appTitlebar from "@/components/Titlebar.vue"
+import themer from "@/utils/Themer"
 
 export default {
-  name: 'pomotroid',
+  name: "pomotroid",
 
   components: {
     appDrawer,
@@ -30,13 +37,8 @@ export default {
   },
 
   computed: {
-    // store getters
     drawerOpen() {
       return this.$store.getters.drawerOpen
-    },
-
-    alwaysOnTop() {
-      return this.$store.getters.alwaysOnTop
     },
 
     notifications() {
@@ -52,18 +54,44 @@ export default {
     }
   },
 
-  created() {
-    if (!this.theme || this.theme === 'pomotroid') return
-    themer.apply(this.theme)
+  async created() {
+    try {
+      await themer.load()
+
+      this.applyTheme(this.theme || 'Pomotroid')
+    } catch (err) {
+      console.warn('[Themer] failed to load themes:', err)
+    }
+  },
+
+  watch: {
+    theme: {
+      immediate: true,
+      handler(newTheme) {
+        this.applyTheme(newTheme || 'Pomotroid')
+      }
+    }
+  },
+
+  methods: {
+    applyTheme(themeName) {
+      if (!themeName) return
+
+      try {
+        themer.apply(themeName)
+      } catch (err) {
+        console.warn('[Themer] failed to apply theme:', err)
+      }
+    }
   }
 }
 </script>
 
 <style lang="scss">
 #app {
-  animation: fade-in 0.5s ease forwards;
   position: relative;
-  overflow: hidden;
   height: 100vh;
+  overflow: hidden;
+  animation: fade-in 0.5s ease forwards;
 }
 </style>

@@ -1,7 +1,8 @@
-<template>
+﻿<template>
   <div class="Timer-wrapper">
     <app-audio />
     <app-tray-icon />
+
     <app-timer-dial
       :current-time="currentTime"
       :minutes="minutes"
@@ -17,7 +18,7 @@
           class="Button"
           v-if="!timerStarted"
           @click="startTimer"
-          :key="'start'"
+          key="start"
         >
           <div class="Button-icon-wrapper">
             <svg
@@ -42,9 +43,9 @@
         </div>
         <div
           class="Button"
-          v-if="timerStarted && !timerActive"
+          v-else-if="!timerActive"
           @click="resumeTimer"
-          :key="'resume'"
+          key="resume"
         >
           <div class="Button-icon-wrapper">
             <svg
@@ -66,11 +67,12 @@
             </svg>
           </div>
         </div>
+
         <div
           class="Button"
-          v-else-if="timerStarted && timerActive"
+          v-else
           @click="pauseTimer"
-          :key="'pause'"
+          key="pause"
         >
           <div class="Button-icon-wrapper">
             <svg
@@ -120,15 +122,13 @@
 </template>
 
 <script>
-import TimerWorker from '@/utils/timer.worker.js'
-import appAudio from '@/components/Audio'
-import appTrayIcon from '@/components/TrayIcon'
-import appTimerController from '@/components/timer/Timer-controller'
-import appTimerDial from '@/components/timer/Timer-dial'
-import appTimerFooter from '@/components/timer/Timer-footer'
-import { EventBus } from '@/utils/EventBus'
-import { logger } from '@/utils/logger'
-import { ipcRenderer } from 'electron'
+import TimerWorker from '@/utils/timer.worker.js?worker'
+
+import appAudio from '@/components/Audio.vue'
+import appTrayIcon from '@/components/TrayIcon.vue'
+import appTimerController from '@/components/timer/Timer-controller.vue'
+import appTimerDial from '@/components/timer/Timer-dial.vue'
+import appTimerFooter from '@/components/timer/Timer-footer.vue'
 
 export default {
   components: {
@@ -141,235 +141,156 @@ export default {
 
   data() {
     return {
+      timerWorker: null,
       currentTime: 0,
-      minutes: 1,
+      minutes: 25,
       timerActive: false,
-      timerStarted: false,
-      timerWorker: null
+      timerStarted: false
     }
   },
 
   computed: {
-    // store getters
     currentRound() {
       return this.$store.getters.currentRound
-    },
-
-    currentRoundDisplay() {
-      if (this.currentRound === 'work') {
-        return 'focus round'
-      } else if (this.currentRound === 'short-break') {
-        return 'short break'
-      } else if (this.currentRound === 'long-break') {
-        return 'long break'
-      }
-    },
-
-    timeLongBreak() {
-      return this.$store.getters.timeLongBreak
-    },
-
-    timeShortBreak() {
-      return this.$store.getters.timeShortBreak
     },
 
     timeWork() {
       return this.$store.getters.timeWork
     },
 
-    // local
+    timeShortBreak() {
+      return this.$store.getters.timeShortBreak
+    },
+
+    timeLongBreak() {
+      return this.$store.getters.timeLongBreak
+    },
+
+    /* ---------- FIXED COMPUTED ---------- */
+
     prettyMinutes() {
-      return this.minutes + ':00'
+      return `${this.minutes}:00`
     },
 
     prettyTime() {
-      return `${this.timeRemaining.remainingMinutes}:${this.timeRemaining.remainingSeconds}`
-    },
-
-    timeElapsed() {
-      const time = this.currentTime
-      const minutes = Math.floor(time / 60)
-      const seconds = time - minutes * 60
-      return {
-        minutes,
-        seconds
-      }
+      const { remainingMinutes, remainingSeconds } = this.timeRemaining
+      return `${remainingMinutes}:${remainingSeconds}`
     },
 
     timeRemaining() {
-      const minutes = this.minutes
-      const time = this.currentTime
-      const elapsedMinutes = Math.floor(time / 60)
-      const elapsedSeconds = time - elapsedMinutes * 60
-      const remainingSeconds = this.formatTimeDouble(60 - elapsedSeconds)
-      let remainingMinutes = minutes - elapsedMinutes
+      const elapsed = this.currentTime
+      const elapsedMinutes = Math.floor(elapsed / 60)
+      const elapsedSeconds = elapsed % 60
 
-      if (elapsedSeconds > 0) {
-        remainingMinutes -= 1
-      }
+      let remainingMinutes = this.minutes - elapsedMinutes
+      if (elapsedSeconds > 0) remainingMinutes--
 
       return {
         remainingMinutes,
-        remainingSeconds
+        remainingSeconds: this.formatTimeDouble(60 - elapsedSeconds)
       }
     }
   },
 
   methods: {
     formatTimeDouble(time) {
-      if (time === 60) {
-        return '00'
-      } else if (time < 10) {
-        return `0${time}`
-      } else {
-        return time
-      }
-    },
-
-    handleMessage(message) {
-      switch (message.data.event) {
-        case 'complete':
-          EventBus.$emit('timer-completed')
-          break
-        case 'pause':
-          EventBus.$emit('timer-paused')
-          ipcRenderer.send('roundChange', 'paused')
-          break
-        case 'reset':
-          EventBus.$emit('timer-reset')
-          break
-        case 'resume':
-          EventBus.$emit('timer-started')
-          this.currentTime = message.data.elapsed
-          ipcRenderer.send('roundChange', this.$store.getters.currentRound)
-          break
-        case 'start':
-          EventBus.$emit('timer-started')
-          this.currentTime = message.data.elapsed
-          logger.info(`${this.currentRoundDisplay} round started`)
-          ipcRenderer.send('roundChange', this.$store.getters.currentRound)
-          break
-        case 'tick':
-          this.currentTime = message.data.elapsed
-          EventBus.$emit('timer-tick', {
-            elapsed: message.data.elapsed,
-            total: message.data.totalSeconds
-          })
-          break
-        default:
-          break
-      }
+      if (time === 60) return '00'
+      return time < 10 ? `0${time}` : `${time}`
     },
 
     initTimer() {
-      switch (this.currentRound) {
-        case 'work':
-          this.minutes = this.timeWork
-          this.createTimer(this.timeWork)
-          break
-        case 'short-break':
-          this.minutes = this.timeShortBreak
-          this.createTimer(this.timeShortBreak)
-          break
-        case 'long-break':
-          this.minutes = this.timeLongBreak
-          this.createTimer(this.timeLongBreak)
-          break
-        default:
-          this.createTimer(25)
-          break
-      }
-    },
+      const duration = {
+        work: this.timeWork,
+        'short-break': this.timeShortBreak,
+        'long-break': this.timeLongBreak
+      }[this.currentRound]
 
-    createTimer(min) {
-      if (!this.timerWorker) return
-      this.timerWorker.postMessage({ event: 'create', min })
-    },
-
-    pauseTimer() {
-      if (!this.timerWorker) return
-      this.timerWorker.postMessage({ event: 'pause' })
-      this.timerActive = !this.timerActive
-      logger.info(`${this.currentRoundDisplay} round paused`)
-    },
-
-    resetTimer() {
-      if (!this.timerWorker) return
-      this.timerWorker.postMessage({ event: 'reset' })
-      this.timerActive = !this.timerActive
-      this.timerStarted = false
-    },
-
-    resumeTimer() {
-      if (!this.timerWorker) return
-      this.timerWorker.postMessage({ event: 'resume' })
-      this.timerActive = true
+      this.minutes = duration
+      this.timerWorker.postMessage({ event: 'create', min: duration })
     },
 
     startTimer() {
-      if (!this.timerWorker) return
       this.timerWorker.postMessage({ event: 'start' })
       this.timerActive = true
       this.timerStarted = true
     },
-    toggleTimer() {
-      if (this.timerActive) {
-        this.pauseTimer()
-      } else {
-        this.startTimer()
+
+    pauseTimer() {
+      this.timerWorker.postMessage({ event: 'pause' })
+      this.timerActive = false
+    },
+
+    resumeTimer() {
+      this.timerWorker.postMessage({ event: 'resume' })
+      this.timerActive = true
+    },
+
+    resetTimer() {
+      this.timerWorker.postMessage({ event: 'reset' })
+      this.timerActive = false
+      this.timerStarted = false
+    },
+
+    handleWorkerMessage({ data }) {
+      const api = window.electronAPI
+      if (!api) return
+
+      switch (data.event) {
+        case 'tick':
+          this.currentTime = data.elapsed
+          api.send('timer:tick', data)
+          break
+
+        case 'start':
+          api.send('timer:started')
+          break
+
+        case 'pause':
+          api.send('timer:paused')
+          break
+
+        case 'reset':
+          api.send('timer:reset')
+          break
+
+        case 'complete':
+          api.send('timer:completed', this.currentRound)
+          break
       }
     }
   },
 
   mounted() {
     this.timerWorker = new TimerWorker()
-    this.timerWorker.addEventListener('message', this.handleMessage)
+    this.timerWorker.addEventListener('message', this.handleWorkerMessage)
 
     this.initTimer()
 
-    EventBus.$on('timer-init', opts => {
-      // clear previous timers
+    const api = window.electronAPI
+    if (!api) {
+      console.warn('[Timer] electronAPI not available')
+      return
+    }
+
+    api.on('timer-init', ({ auto }) => {
       this.resetTimer()
       this.initTimer()
-      if (opts.auto) {
-        setTimeout(() => {
-          this.startTimer()
-        }, 1500)
-      } else {
-        this.timerActive = false
-      }
+      if (auto) setTimeout(this.startTimer, 1200)
     })
 
-    EventBus.$on('call-timer-reset', () => {
-      this.resetTimer()
-      logger.info(`${this.currentRoundDisplay} round reset`)
+    api.on('timer-toggle', () => {
+      this.timerActive ? this.pauseTimer() : this.startTimer()
     })
 
-    EventBus.$on('call-timer-toggle', () => {
-      logger.info(`${this.currentRoundDisplay} toggle`)
-      this.toggleTimer()
-    })
+    api.on('timer-reset', this.resetTimer)
 
-    EventBus.$on('call-timer-skip', () => {
-      EventBus.$emit('timer-completed')
-    })
-
-    ipcRenderer.on('event-bus', (event, arg) => {
-      // Event Bus events from main
-      logger.info(`event-bus ${arg}`)
-      EventBus.$emit(arg)
-    })
-
-    // Bind event listener to Space key
-    window.addEventListener(
-      'keypress',
-      e => {
-        if (e.code === 'Space') {
-          this.toggleTimer()
-        }
-      },
-      true
+    api.on('timer-skip', () =>
+      api.send('timer:completed', this.currentRound)
     )
+  },
+
+  beforeUnmount() {
+    this.timerWorker?.terminate()
   }
 }
 </script>

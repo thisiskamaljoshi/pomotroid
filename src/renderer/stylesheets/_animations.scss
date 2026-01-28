@@ -1,3 +1,6 @@
+@use './variables' as *;
+
+/* keyframes */
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -7,12 +10,13 @@
   }
 }
 
-// vue transitions
+/* vue transitions */
 
 .fade-enter-active,
 .fade-leave-active {
   transition: $transitionSnappy;
 }
+
 .fade-enter,
 .fade-leave-to {
   opacity: 0;

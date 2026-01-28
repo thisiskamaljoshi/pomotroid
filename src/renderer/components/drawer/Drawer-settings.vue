@@ -1,6 +1,7 @@
 <template>
   <div class="Container">
     <p class="Drawer-heading">Settings</p>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Always On Top</p>
       <div
@@ -9,6 +10,7 @@
         :class="alwaysOnTop ? 'is-active' : 'is-inactive'"
       ></div>
     </div>
+
     <transition name="slide-left" mode="in-out">
       <div class="Setting-wrapper" v-show="alwaysOnTop">
         <p class="Setting-title">Deactivate Always On Top on Breaks</p>
@@ -20,6 +22,7 @@
         ></div>
       </div>
     </transition>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Auto-start Work Timer</p>
       <div
@@ -28,6 +31,7 @@
         :class="autoStartWorkTimer ? 'is-active' : 'is-inactive'"
       ></div>
     </div>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Auto-start Break Timer</p>
       <div
@@ -36,6 +40,7 @@
         :class="autoStartBreakTimer ? 'is-active' : 'is-inactive'"
       ></div>
     </div>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Tick Sounds - Work</p>
       <div
@@ -44,6 +49,7 @@
         :class="tickSounds ? 'is-active' : 'is-inactive'"
       ></div>
     </div>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Tick Sounds - Break</p>
       <div
@@ -52,6 +58,7 @@
         :class="tickSoundsDuringBreak ? 'is-active' : 'is-inactive'"
       ></div>
     </div>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Desktop Notifications</p>
       <div
@@ -60,6 +67,7 @@
         :class="notifications ? 'is-active' : 'is-inactive'"
       ></div>
     </div>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Minimize to Tray</p>
       <div
@@ -68,6 +76,7 @@
         :class="minToTray ? 'is-active' : 'is-inactive'"
       ></div>
     </div>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Minimize to Tray on Close</p>
       <div
@@ -86,6 +95,7 @@
         @input="shortcut => setGlobalShortcut('call-timer-toggle', shortcut)"
       />
     </div>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Reset Timer</p>
       <shortcut-input
@@ -93,6 +103,7 @@
         @input="shortcut => setGlobalShortcut('call-timer-reset', shortcut)"
       />
     </div>
+
     <div class="Setting-wrapper">
       <p class="Setting-title">Skip Round</p>
       <shortcut-input
@@ -104,53 +115,41 @@
 </template>
 
 <script>
-import { ipcRenderer } from 'electron'
-import ShortcutInput from '../ShortcutInput'
+import ShortcutInput from '../ShortcutInput.vue'
 
 export default {
   name: 'Drawer-settings',
+
+  components: { ShortcutInput },
 
   computed: {
     alwaysOnTop() {
       return this.$store.getters.alwaysOnTop
     },
-
     breakAlwaysOnTop() {
       return this.$store.getters.breakAlwaysOnTop
     },
-
     autoStartWorkTimer() {
       return this.$store.getters.autoStartWorkTimer
     },
-
     autoStartBreakTimer() {
       return this.$store.getters.autoStartBreakTimer
     },
-
     minToTray() {
       return this.$store.getters.minToTray
     },
-
     minToTrayOnClose() {
       return this.$store.getters.minToTrayOnClose
     },
-
     notifications() {
       return this.$store.getters.notifications
     },
-
-    os() {
-      return this.$store.getters.os
-    },
-
     tickSounds() {
       return this.$store.getters.tickSounds
     },
-
     tickSoundsDuringBreak() {
       return this.$store.getters.tickSoundsDuringBreak
     },
-
     globalShortcuts() {
       return this.$store.getters.globalShortcuts
     }
@@ -158,26 +157,25 @@ export default {
 
   methods: {
     selectAlwaysOnTop() {
-      const payload = {
-        key: 'alwaysOnTop',
-        val: !this.alwaysOnTop
-      }
-      ipcRenderer.send('toggle-alwaysOnTop', !this.alwaysOnTop)
+      const val = !this.alwaysOnTop
+
+      window.electronAPI.send('toggle-alwaysOnTop', val)
+
+      const payload = { key: 'alwaysOnTop', val }
       this.$store.dispatch('setSetting', payload)
       this.$store.dispatch('setViewState', payload)
 
-      if (this.alwaysOnTop === false && this.breakAlwaysOnTop === true) {
+      if (!val && this.breakAlwaysOnTop) {
         this.$refs.breakAlwaysOnTopCheckbox.click()
       }
     },
 
     selectBreakAlwaysOnTop() {
-      const payload = {
-        key: 'breakAlwaysOnTop',
-        val: !this.breakAlwaysOnTop
-      }
+      const val = !this.breakAlwaysOnTop
 
-      ipcRenderer.send('toggle-breakAlwaysOnTop', !this.breakAlwaysOnTop)
+      window.electronAPI.send('toggle-breakAlwaysOnTop', val)
+
+      const payload = { key: 'breakAlwaysOnTop', val }
       this.$store.dispatch('setSetting', payload)
       this.$store.dispatch('setViewState', payload)
     },
@@ -201,11 +199,11 @@ export default {
     },
 
     selectMinToTray() {
-      const payload = {
-        key: 'minToTray',
-        val: !this.minToTray
-      }
-      ipcRenderer.send('toggle-minToTray', !this.minToTray)
+      const val = !this.minToTray
+
+      window.electronAPI.send('toggle-minToTray', val)
+
+      const payload = { key: 'minToTray', val }
       this.$store.dispatch('setSetting', payload)
       this.$store.dispatch('setViewState', payload)
     },
@@ -240,30 +238,29 @@ export default {
     },
 
     setGlobalShortcut(event, shortcut) {
-      const newShortcut = JSON.parse(JSON.stringify(this.globalShortcuts))
-      newShortcut[event] = shortcut
+      const newShortcut = { ...this.globalShortcuts, [event]: shortcut }
       this.$store.dispatch('setGlobalShortcuts', newShortcut)
-      ipcRenderer.send('reload-global-shortcuts', newShortcut)
+      window.electronAPI.send('reload-global-shortcuts', newShortcut)
     }
-  },
-  components: {
-    ShortcutInput
   }
 }
 </script>
 
 <style lang="scss" scoped>
+
 .Checkbox {
   background-color: var(--color-background);
   border: 2px solid var(--color-background-lightest);
   border-radius: 100%;
   display: inline-block;
-  transition: $transitionDefault;
   width: 16px;
   height: 16px;
+  transition: $transitionDefault;
+
   &:hover {
     border-color: var(--color-accent);
   }
+
   &.is-active {
     background-color: var(--color-accent);
     border-color: var(--color-background);

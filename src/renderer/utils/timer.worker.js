@@ -1,4 +1,4 @@
-import Timer from './Timer'
+import Timer from '@/utils/TimerCore'
 
 let timer
 
